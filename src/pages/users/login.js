@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useRouter } from "next/router";
 import { useStateContext } from "../../../context/StateContext";
 
 const LoginPage = () => {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
@@ -26,7 +28,11 @@ const LoginPage = () => {
 
       setUserInfo(data); // ✅ instantly updates navbar
 
-      alert("Login successful!");
+      if (data.isSeller === true && data.name?.trim().toLowerCase() === "amr") {
+        await router.push("/orders/manage");
+      } else {
+        alert("Login successful!");
+      }
     } catch (error) {
       alert(error.message);
     }

@@ -1,5 +1,6 @@
 import connectDB from '../../../../lib/db';
 import { getOrders, getOrdersByDate, getOrdersByDateAndEmail, createOrder } from '../../../../controllers/orderController';
+import authorizeOrderManager from '../../../../utils/authorizeOrderManager';
 
 export default async (req, res) => {
   console.log("📩 Incoming API request:", req.method);
@@ -9,6 +10,9 @@ export default async (req, res) => {
   if (req.method === 'GET') {
     try {
       const { date, email } = req.query;
+
+      // Customer order history remains available by email; management lists require seller access.
+      if (!(date && email) && !(await authorizeOrderManager(req, res))) return;
 
       let orders;
 
