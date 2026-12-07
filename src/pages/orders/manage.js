@@ -146,7 +146,7 @@ const ManageOrders = () => {
       knownOrderIdsRef.current = currentIds;
 
       setOrders(currentOrders);
-      
+
     } catch (error) {
       console.error("❌ Error fetching orders:", error);
       if (!silent) setOrders([]);
@@ -270,6 +270,7 @@ const ManageOrders = () => {
                 📦 Order #{order._id.slice(-6)}
               </h3>
               <p>
+                <strong>Name:</strong> {order.name} <br />
                 <strong>Email:</strong> {order.email} <br />
                 <strong>Mobile:</strong> {order.mobile} <br />
                 <strong>Date:</strong>{" "}
