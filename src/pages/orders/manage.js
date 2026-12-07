@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 
 const ManageOrders = () => {
   const router = useRouter();
+
   const [accessChecked, setAccessChecked] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
@@ -10,22 +11,22 @@ const ManageOrders = () => {
   const [loading, setLoading] = useState(false);
   const [printingOrderId, setPrintingOrderId] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
+
   const knownOrderIdsRef = React.useRef(null);
   const announcedOrderIdsRef = React.useRef(new Set());
   const pendingAnnouncementCountRef = React.useRef(0);
   const soundEnabledRef = React.useRef(false);
+
   const refreshIntervalMs = 15000;
 
   React.useEffect(() => {
     try {
       const userInfo = JSON.parse(localStorage.getItem("userInfo") || "null");
-      const allowed =
-        userInfo?.isSeller === true &&
-        userInfo?.name?.trim().toLowerCase() === "amr" &&
-        Boolean(userInfo?.token);
+      const allowed = userInfo?.isSeller === true && userInfo?.name?.trim().toLowerCase() === "amr" && Boolean(userInfo?.token);
 
       setIsAuthorized(allowed);
       if (!allowed) router.replace("/users/login");
+
     } catch {
       setIsAuthorized(false);
       router.replace("/users/login");
@@ -44,9 +45,12 @@ const ManageOrders = () => {
   };
 
   const printOrder = (orderId) => {
+    
     setPrintingOrderId(orderId);
+    
     // Wait for the print-only receipt to be marked before opening the dialog.
     window.setTimeout(() => window.print(), 100);
+
   };
 
   const enableSoundAlerts = () => {
@@ -55,52 +59,76 @@ const ManageOrders = () => {
     }
 
     soundEnabledRef.current = true;
+
     setSoundEnabled(true);
+
     const announcement = new window.SpeechSynthesisUtterance("New order alerts enabled.");
+
     window.speechSynthesis.speak(announcement);
 
     for (let index = 0; index < pendingAnnouncementCountRef.current; index += 1) {
       window.speechSynthesis.speak(new window.SpeechSynthesisUtterance("New order"));
     }
+    
     pendingAnnouncementCountRef.current = 0;
+
   };
 
   React.useEffect(() => {
+    
     const finishPrinting = () => setPrintingOrderId(null);
+    
     window.addEventListener("afterprint", finishPrinting);
+    
     return () => window.removeEventListener("afterprint", finishPrinting);
+
   }, []);
 
   React.useEffect(() => {
+    
     const now = new Date();
+    
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    
     setSelectedDate(today);
+
   }, []);
 
   // 🔍 Fetch orders created on the selected date
   const fetchOrdersByDate = useCallback(async (date, { silent = false } = {}) => {
+    
     if (!date) return;
+    
     if (!silent) setLoading(true);
+    
     try {
       const storedUserInfo = JSON.parse(localStorage.getItem("userInfo") || "null");
+
       const res = await fetch(`/api/orders?date=${date}`, {
         headers: { Authorization: `Bearer ${storedUserInfo?.token || ""}` },
       });
+
       if (res.status === 401 || res.status === 403) {
         setIsAuthorized(false);
         router.replace("/users/login");
         return;
       }
+
       if (!res.ok) throw new Error("Failed to fetch orders");
+
       const data = await res.json();
+      
       const currentOrders = Array.isArray(data) ? data : [];
+      
       const currentIds = new Set(currentOrders.map((order) => order._id));
+
       const previousIds = knownOrderIdsRef.current;
 
       if (previousIds) {
         const newOrders = currentOrders.filter(
           (order) => !previousIds.has(order._id) && !announcedOrderIdsRef.current.has(order._id)
         );
+
         if (soundEnabledRef.current) {
           newOrders.forEach(() => {
             window.speechSynthesis.speak(new window.SpeechSynthesisUtterance("New order"));
@@ -108,13 +136,17 @@ const ManageOrders = () => {
         } else {
           pendingAnnouncementCountRef.current += newOrders.length;
         }
+        
         newOrders.forEach((order) => announcedOrderIdsRef.current.add(order._id));
+
       } else {
         announcedOrderIdsRef.current = new Set(currentIds);
       }
 
       knownOrderIdsRef.current = currentIds;
+
       setOrders(currentOrders);
+      
     } catch (error) {
       console.error("❌ Error fetching orders:", error);
       if (!silent) setOrders([]);
